@@ -122,6 +122,7 @@ docs/prompts/<ファイル名> を読んで、その通りに実装してくだ�
 - `prefers-reduced-motion` に対応する(既存図版の実装に倣う)
 - **共通部品を使う**(コピーしない): 物理定数と時間の書式は `src/core/units.ts`(`KB_EV`・`formatDuration` など)、図中のフォント・軸の目盛り・数値の書式は `src/core/plot.ts`(`font`・`linTicks`・`logTicks`・`fmtSig`・`fmtSci`・`fmtPow10`)、操作直後の短い遷移は `src/core/anim.ts` の `tween`(90 §3.1〜3.3)
 - **本文で他の記事に言及するときは `<ArticleRef slug="…">` を使う**(`src/components/ArticleRef.astro`)。公開済みならリンク、準備中なら「(準備中)」が自動で出るので、相手の記事を後から公開しても本文を直さずに済む(90 §4.1)
+- **本文の和文は、文の途中で改行しない**。`.astro` の本文で和文と和文の間(や句読点の前後)に改行・空白があると、Chrome では空白として表示される(Firefox は詰めて表示するので気づきにくい)。英数字・数式と和文の間の空白は、これまでどおり 1 つ置く。`pnpm test` の `src/content/prose.test.ts` が全ページを検査し、参考文献の「人名 著, 人名 訳」のように意図して空ける箇所は同ファイルの `ALLOWED` に足す(90 C-6)
 
 ### 品質ゲート(全部通すこと)
 
