@@ -36,6 +36,13 @@ interface FigureRuntime {
   time: number;
   loaded: boolean;
   loading: boolean;
+  /** 寸法がなくて初期化を見送った(寸法が付いたら読み込みの判定をやり直す) */
+  deferred: boolean;
+  /**
+   * キャンバスがレイアウト上の寸法を持つか。非表示の間やレイアウト前は false で、
+   * その間は初期化も描画もしない(寸法が付いたときにやり直す)
+   */
+  hasBox: boolean;
   visible: boolean;
   /** ユーザーが手動で止めた(または省モーションで未開始の)状態 */
   userPaused: boolean;
@@ -88,6 +95,8 @@ function tick(ts: number): void {
 
   if (renderQueue.size > 0) {
     for (const fig of renderQueue) {
+      // 寸法のない間は描かない(寸法が付いたら handleResize が描き直す)
+      if (!fig.hasBox) continue;
       if (fig.renderCb) fig.renderCb();
       else if (fig.frameCb) fig.frameCb(0, fig.time);
     }
@@ -116,7 +125,10 @@ function intentPlaying(fig: FigureRuntime): boolean {
 
 function updateRunState(fig: FigureRuntime): void {
   const shouldRun =
-    intentPlaying(fig) && fig.visible && document.visibilityState === "visible";
+    intentPlaying(fig) &&
+    fig.visible &&
+    fig.hasBox &&
+    document.visibilityState === "visible";
   const wasRunning = running.has(fig);
   if (shouldRun && !wasRunning) {
     running.add(fig);
@@ -169,13 +181,23 @@ function hideOverlay(fig: FigureRuntime): void {
 
 /* ------------------------------------------------------------ 寸法・DPR 管理 */
 
+/**
+ * キャンバスの寸法を測り直す。寸法が変わったとき、または寸法のない状態から
+ * 寸法が付いたときに true を返す(呼び出し側が resize の通知と再描画を行う)。
+ */
 function updateCanvasSize(fig: FigureRuntime): boolean {
   // ステージではなくキャンバス自身を測る(ステージの枠線幅を含めないため)
   const rect = fig.canvas.getBoundingClientRect();
+  // 非表示の間やレイアウト前は寸法が 0 になる。前回の寸法を残して描画を見送る —
+  // 1×1 に丸めて描かせると、枠の内側の寸法が負になって例外を投げる図版がある
+  const hadBox = fig.hasBox;
+  fig.hasBox = rect.width >= 1 && rect.height >= 1;
+  if (!fig.hasBox) return false;
   const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
   const w = Math.max(1, Math.round(rect.width));
   const h = Math.max(1, Math.round(rect.height));
-  const changed = fig.size.w !== w || fig.size.h !== h || fig.size.dpr !== dpr;
+  const changed =
+    !hadBox || fig.size.w !== w || fig.size.h !== h || fig.size.dpr !== dpr;
   fig.size.w = w;
   fig.size.h = h;
   fig.size.dpr = dpr;
@@ -187,10 +209,17 @@ function updateCanvasSize(fig: FigureRuntime): boolean {
 }
 
 function handleResize(fig: FigureRuntime): void {
-  if (!updateCanvasSize(fig)) return;
+  const hadBox = fig.hasBox;
+  const changed = updateCanvasSize(fig);
+  if (fig.hasBox !== hadBox) updateRunState(fig);
+  if (!changed) return;
   if (fig.loaded) {
     fig.handle?.resize?.();
     requestRenderFor(fig);
+  } else if (fig.deferred) {
+    // 見送っていた初期化: 読み込み圏内かどうかの判定からやり直す
+    fig.deferred = false;
+    loadObserver?.observe(fig.root);
   }
 }
 
@@ -198,6 +227,12 @@ function handleResize(fig: FigureRuntime): void {
 
 async function loadFigure(fig: FigureRuntime): Promise<void> {
   if (fig.loaded || fig.loading) return;
+  // 寸法が付くまで初期化しない(付いたときに handleResize がやり直す)
+  updateCanvasSize(fig);
+  if (!fig.hasBox) {
+    fig.deferred = true;
+    return;
+  }
   fig.loading = true;
   try {
     const load = registry[fig.widgetId];
@@ -209,6 +244,10 @@ async function loadFigure(fig: FigureRuntime): Promise<void> {
     }
     const mod = await load();
     updateCanvasSize(fig);
+    if (!fig.hasBox) {
+      fig.deferred = true; // 読み込みを待つ間に非表示になった
+      return;
+    }
 
     const adapter: FigureAdapter = {
       togglePlay: () => setUserPlaying(fig, fig.userPaused),
@@ -332,6 +371,8 @@ function setupFigure(root: HTMLElement): void {
     time: 0,
     loaded: false,
     loading: false,
+    deferred: false,
+    hasBox: false,
     visible: false,
     userPaused: false,
     playListeners: [],
