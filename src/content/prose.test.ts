@@ -21,6 +21,8 @@ const ALLOWED = [
   "改訂 金属物理学序論",
   // 図のボタン名の引用(kirkendall-effect/darken.ts のラベルと同じ表記)
   "56 日間 焼鈍して測る",
+  // 節名の参照の区切り(cottrell-atmosphere の「§雰囲気が生まれる」)
+  "雰囲気が生まれる で予告した",
 ];
 
 const refTitle = (slug: string): string | undefined => getTopic(slug)?.title;
