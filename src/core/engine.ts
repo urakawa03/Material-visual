@@ -6,7 +6,8 @@
  * - 単一の requestAnimationFrame ループ(dt は 50ms でクランプ)
  * - IntersectionObserver: rootMargin 600px 圏内でウィジェットを動的 import、
  *   可視で再生・画面外/タブ非表示で停止(手動一時停止した図版は再開しない)
- * - ResizeObserver + devicePixelRatio(上限 2)でキャンバス寸法を管理
+ * - ResizeObserver + devicePixelRatio(上限 2)でキャンバス寸法を管理。寸法が
+ *   ない間(非表示・レイアウト前)は初期化も描画もせず、付いたときにやり直す
  * - prefers-reduced-motion: reduce では自動再生せず、静止フレーム +
  *   再生ボタンで開始。操作は 1 フレーム描画で即時反映
  */

@@ -218,7 +218,7 @@
 
 - ページ内全ウィジェット共通の**単一** `requestAnimationFrame` ループ。`dt` は 50ms でクランプして渡す。
 - **IntersectionObserver**: `rootMargin: 600px` 圏内に入ったらウィジェットモジュールを動的 import して初期化。可視になったら再生、画面外・タブ非表示(`visibilitychange`)で停止。ユーザーが手動で一時停止した図版は可視に戻っても再生しない。
-- **ResizeObserver** + devicePixelRatio(上限 2)でキャンバスのバッキングストア寸法を管理し、変化時に `resize` を通知。
+- **ResizeObserver** + devicePixelRatio(上限 2)でキャンバスのバッキングストア寸法を管理し、変化時に `resize` を通知。キャンバスに寸法がない間(非表示・レイアウト前)は初期化も描画もせず、寸法が付いたときにやり直す。
 - `prefers-reduced-motion: reduce` の場合: 自動再生せず、意味のある静止フレーム + 目立つ再生ボタンで開始。スライダー操作は 1 フレーム描画で即時反映。
 - 物理シミュレーション向けに固定タイムステップ補助 `fixedStep(stepMs)`(アキュムレータ方式)を提供。
 

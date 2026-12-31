@@ -23,7 +23,8 @@ export interface FigureHost {
   controls: Controls;
   /**
    * 現在の寸法。engine が「同一オブジェクトを」更新し続けるので、
-   * 保持せず毎回このプロパティを読むこと。
+   * 保持せず毎回このプロパティを読むこと。初期化と描画は、キャンバスが
+   * レイアウト上の寸法を持つときにだけ呼ばれる(w・h は 1 以上)。
    */
   size: FigureSize;
   /**
